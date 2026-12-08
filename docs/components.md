@@ -5,7 +5,7 @@ trapped-ion platforms (MAGIC scheme: MAgnetic Gradient Induced
 Coupling), anchored in the published Siegen-lineage system
 (Piltz et al., Sci. Adv. 2, e1600093 (2016); arXiv:2409.10498).
 
-## Why the RF chain IS the computer
+## How RF chain errors become qubit errors
 
 In a MAGIC machine the qubit is the hyperfine ground-state doublet of
 171Yb+, split by ~12.64 GHz. A static magnetic gradient along the ion
@@ -27,7 +27,7 @@ test engineer:
   duration errors and residual light-shift-like errors.
 - **Spurs and harmonics** can drive unintended transitions.
 
-Every test below exists to bound one of these error channels.
+Each test below bounds one of these error channels.
 
 ---
 
@@ -61,8 +61,8 @@ demodulating on a scope.
 **What it is:** digitally generated agile tones (typically up to a few
 hundred MHz), one channel per addressed qubit; amplitude, phase and
 frequency programmable per pulse.
-**Role here:** THE agility of the machine. In frequency-addressing
-MAGIC, the DDS supplies each qubit's personal offset frequency and
+**Role here:** provides the frequency agility of the machine. In
+frequency-addressing MAGIC, the DDS supplies each qubit's own offset frequency and
 the pulse envelopes that are the gates themselves. Multi-tone
 operation drives several qubits simultaneously.
 **Key specs:** spurious-free dynamic range (SFDR), amplitude
@@ -91,7 +91,7 @@ passing the qubit band, rejecting images, LO leakage, harmonics.
 **Role here:** what the filter does not reject can drive unwanted
 transitions or saturate the amplifier.
 **Key specs:** insertion loss, passband ripple, group-delay flatness
-(pulse fidelity!), rejection at image/LO/harmonic frequencies, return
+(matters for pulse fidelity), rejection at image/LO/harmonic frequencies, return
 loss.
 **How you test it:** VNA two-port S21/S11 sweep; group delay from the
 phase derivative; power handling if before the PA.
@@ -102,7 +102,7 @@ routing between paths.
 **Role here:** defines gate pulse edges together with the DDS
 envelope; its off-state isolation sets how much residual drive leaks
 onto idle qubits between gates.
-**Key specs:** isolation (dB, at 12.6 GHz!), insertion loss,
+**Key specs:** isolation (dB, at 12.6 GHz), insertion loss,
 switching time (ns), video feedthrough, settling.
 **How you test it:** VNA for loss/isolation in both states; fast scope
 with a detector for switching time and settling; repeat over
@@ -114,8 +114,8 @@ temperature.
 closed-loop power leveling uses it.
 **Key specs:** attenuation accuracy and repeatability per step,
 insertion phase change vs setting (phase-invariant attenuation
-matters for coherent control!), frequency flatness.
-**How you test it:** VNA S21 magnitude AND phase vs setting; power
+matters for coherent control), frequency flatness.
+**How you test it:** VNA S21 magnitude and phase vs setting; power
 meter cross-check at the operating point.
 
 ### 8. Driver amplifier + power amplifier (PA)
@@ -125,9 +125,9 @@ the antenna needs.
 Gain drift = gate-angle drift; nonlinearity creates harmonics and
 intermodulation between simultaneously addressed qubits.
 **Key specs:** gain and flatness over the band, P1dB / P_sat, AM-PM
-conversion (deg/dB, phase shifts with power!), harmonics, IMD3 with
+conversion (deg/dB; phase shifts with power), harmonics, IMD3 with
 two tones, noise figure, thermal drift, duty-cycle behavior.
-**How you test it:** VNA (small-signal S21, watch input power!);
+**How you test it:** VNA (small-signal S21; keep the input power low);
 power sweep for P1dB and AM-PM; two-tone IMD on a spectrum analyzer;
 long-run drift with a power meter logging; harmonics vs band.
 
@@ -145,7 +145,7 @@ its input with the output intentionally mismatched.
 ### 10. Directional coupler (power monitor tap)
 **What it is:** four-port passive device diverting a defined fraction
 (-20/-30 dB) of forward and reflected power to detectors.
-**Role here:** the eyes of the automated leveling loop and the
+**Role here:** the sensor of the automated leveling loop and the
 health monitor of the chain (a rising reflected-power reading means
 something moved or broke near the trap).
 **Key specs:** coupling factor accuracy, directivity (how well it
@@ -154,10 +154,10 @@ separates forward from reflected), insertion loss.
 and shorted terminations.
 
 ### 11. Coaxial cables and connectors (SMA/2.92 mm)
-**What it is:** the plumbing; at 12.6 GHz, mechanical parts with
-electrical personality.
-**Role here:** loss steals Rabi frequency; phase length drifts with
-temperature and bending (coherent control cares!); bad connector
+**What it is:** the interconnect; at 12.6 GHz, mechanical parts whose
+condition sets their electrical behavior.
+**Role here:** loss reduces the Rabi frequency; phase length drifts
+with temperature and bending (this matters for coherent control); bad connector
 torque is the classic intermittent fault.
 **Key specs:** loss per meter at band, phase stability vs flexure and
 temperature, return loss, shielding effectiveness.
@@ -169,7 +169,7 @@ domain gating / TDR to localize a fault along the line.
 **What it is:** the final element converting chain output into an
 oscillating magnetic field B1 at the ions; in microwave ion traps
 often a resonant conductor or dedicated electrode near the chip trap.
-**Role here:** its resonance and coupling set how much of your watt
+**Role here:** its resonance and coupling set how much of the drive power
 becomes Rabi frequency; its field profile sets addressing uniformity
 across the chain.
 **Key specs:** input match (S11) at 12.64 GHz, bandwidth, field per
@@ -214,17 +214,17 @@ ions measure it via Ramsey coherence.
 
 ---
 
-## C. The instruments you drive daily
+## C. Test instruments
 
 - **VNA (vector network analyzer):** S-parameters (match, gain, loss,
   isolation, group delay) of every 1- and 2-port above. Calibration
-  (SOLT/TRL) discipline decides whether your numbers mean anything.
+  (SOLT/TRL) determines whether the numbers are valid.
 - **Spectrum analyzer:** spurs, harmonics, sideband suppression,
   IMD, and with the right option, phase noise.
 - **Oscilloscope (fast) + detector:** pulse envelopes, switching
   times, timing alignment between channels.
-- **RF power meter (thermal / diode):** the absolute-power truth
-  standard the leveling loops and specs trace to.
+- **RF power meter (thermal / diode):** the absolute-power reference
+  that the leveling loops and specs trace to.
 - **Frequency counter:** absolute frequency and Allan deviation.
 
 ## D. From component tests to an end-to-end validation
@@ -238,12 +238,10 @@ The campaign logic this repo will implement in simulation:
    discrepancies localize hidden problems.
 3. **System-level proxies:** phase-noise budget rolled up to a
    predicted dephasing contribution; power stability rolled up to
-   Rabi-angle error (connecting RF metrology to gate fidelity, the
-   language the physicists speak).
+   Rabi-angle error (connecting RF metrology to gate fidelity).
 4. **Automation:** every protocol as a Python script producing a
    timestamped report: instrument settings, raw data, limits,
-   verdict. A test that is not automated is a test that will not be
-   repeated.
+   verdict.
 
 ## References
 
